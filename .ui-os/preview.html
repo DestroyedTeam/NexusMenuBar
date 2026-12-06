@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nexus Menu Bar — Architecture & Comparison</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+    color: var(--foreground);
+    line-height: 1.5;
+    font-size: 13px;
+  }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .card {
+    background: var(--card);
+    color: var(--card-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    margin: 0 0 8px 0;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 650;
+    margin: 0 0 6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-primary { background: var(--accent-surface, rgba(8,145,178,0.14)); color: var(--primary); }
+  .badge-warn { background: var(--warning-surface, rgba(245,158,11,0.14)); color: var(--warning); }
+  .badge-danger { background: var(--destructive-surface, rgba(239,68,68,0.14)); color: var(--destructive); }
+  .badge-ok { background: rgba(34,197,94,0.14); color: var(--success, #22c55e); }
+  .badge-muted { background: var(--secondary); color: var(--muted-foreground); }
+
+  .stat-num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .stat-sub { font-size: 11.5px; color: var(--muted-foreground); }
+
+  .issue-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .issue-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--secondary);
+    border: 1px solid var(--border);
+  }
+  .issue-row strong { display: block; font-size: 12.5px; }
+  .issue-row span { font-size: 11.5px; color: var(--muted-foreground); }
+
+  /* Simulated Nexus Menu Bar 3-Zone Board Preview */
+  .window-chrome {
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 12px);
+    overflow: hidden;
+    background: var(--card);
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--secondary);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #22c55e; }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .tab.active { background: var(--accent-surface, rgba(8,145,178,0.16)); color: var(--primary); }
+
+  .board { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .zone {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--secondary);
+  }
+  .zone-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .tile {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+  .off-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-foreground); opacity: 0.6; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; color: var(--muted-foreground); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    background: var(--code-background, var(--secondary));
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="stack">
+  <div class="grid-3">
+    <div class="card">
+      <div class="section-label">本机 macOS 27.3 现状</div>
+      <div class="stat-num">12 可见 · 25 隐藏</div>
+      <div class="stat-sub">17 Hidden + 8 Always Hidden + 2 系统拦截 (Proxyman / 企业微信)</div>
+    </div>
+    <div class="card">
+      <div class="section-label">Bartender 7 实测故障</div>
+      <div class="stat-num" style="color:var(--destructive)">6 类根因</div>
+      <div class="stat-sub">31 次 trial 异常退出 · 5 个冷启动漏项 · DualSense 双键冲突</div>
+    </div>
+    <div class="card">
+      <div class="section-label">Nexus Menu Bar 架构</div>
+      <div class="stat-num" style="color:var(--primary)">纯 Swift 6 原生</div>
+      <div class="stat-sub">双隐藏引擎 + MenuBar.plist 整数排序 + 1 键导入 Bartender 7</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>为什么 Bartender 7 在你这台 macOS 27.3 上频繁失控</span>
+      <span class="badge badge-danger">Live 实证</span>
+    </div>
+    <div class="issue-list">
+      <div class="issue-row">
+        <div>
+          <strong>iStat Menus (Status) 多图标被 Assessment Mode 整包锁定</strong>
+          <span><code>com.bjango.istatmenus.status</code> 同时拥有 sensors / weather / combined 三个图标；<code>MBAssessmentModeAssertion</code> 只能按 Bundle ID 整包隐藏，且 helper 位于 <code>~/Library/Application Support</code> 易被误藏。</span>
+        </div>
+        <span class="badge badge-warn">Bundle 限制</span>
+      </div>
+      <div class="issue-row">
+        <div>
+          <strong>Proxyman 等应用被 macOS Control Center 静默拦截</strong>
+          <span><code>group.com.apple.controlcenter.plist</code> 中 <code>com.proxyman.NSProxy</code> 为 <code>isAllowed = false</code>，Bartender 7 既不提示也不提供一键恢复。</span>
+        </div>
+        <span class="badge badge-danger">系统拦截</span>
+      </div>
+      <div class="issue-row">
+        <div>
+          <strong>重启/注销后配置失效与双键打架</strong>
+          <span>ColdStartCatalog 仅缓存 24 项（漏掉 Codex / Claude / BetterDisplay / UU远程 / iShot）；<code>DualSenseTouchMouse</code> 存在 <code>DualSenseTouchMouse::Item-0</code> 与 <code>com.vincent.dualsense-touch-mouse::Item-0</code> 双键冲突；动态文案键（<code>NMS●</code>）易失效。</span>
+        </div>
+        <span class="badge badge-warn">持久性故障</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="window-chrome">
+    <div class="titlebar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <div style="font-weight:650;font-size:12.5px;">Nexus Menu Bar · 三分区布局工作台</div>
+      <div class="tabs">
+        <span class="tab active">Layout</span>
+        <span class="tab">General</span>
+        <span class="tab">Diagnostics &amp; Import</span>
+      </div>
+    </div>
+    <div class="board">
+      <div class="zone">
+        <div class="zone-hdr">
+          <span>Shown · 始终显示</span>
+          <span class="badge badge-ok">直接写整数位序</span>
+        </div>
+        <div class="chips">
+          <span class="chip"><span class="tile" style="background:#0891b2">iS</span>iStat · Combined <span class="badge badge-primary">Bundle 组</span><span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#6366f1">BD</span>BetterDisplay <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#0ea5e9">AL</span>AlDente Pro <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#475569">WF</span>Wi-Fi <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#64748b">CL</span>Clock <span class="badge badge-muted">Pinned</span></span>
+        </div>
+      </div>
+      <div class="zone">
+        <div class="zone-hdr">
+          <span>Hidden · 隐藏区（点击展开 / 悬浮 Nexus Bar）</span>
+          <span class="badge badge-primary">重启永久保留</span>
+        </div>
+        <div class="chips">
+          <span class="chip"><span class="tile" style="background:#0284c7">NM</span>Nexus Memory <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#7c3aed">DS</span>DualSense <span class="badge badge-ok">已去重</span><span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#0f766e">CP</span>Clash Party <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#d97706">PX</span>Proxyman <span class="badge badge-warn">一键解除拦截</span></span>
+          <span class="chip"><span class="tile" style="background:#64748b">CD</span>Codex <span class="off-dot"></span></span>
+        </div>
+      </div>
+      <div class="zone">
+        <div class="zone-hdr">
+          <span>Always Hidden · 总是隐藏（Option + 点击展开）</span>
+          <span class="badge badge-muted">8 项从 Bartender 7 导入</span>
+        </div>
+        <div class="chips">
+          <span class="chip"><span class="tile" style="background:#16a34a">WX</span>微信 <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#2563eb">QQ</span>QQ <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#9333ea">PD</span>Podman Desktop <span class="live-dot"></span></span>
+          <span class="chip"><span class="tile" style="background:#dc2626">PR</span>Parallels <span class="live-dot"></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>macOS 27.3 主流方案架构对照</span>
+      <span class="badge badge-primary">技术选型</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>方案</th>
+          <th>macOS 27.3</th>
+          <th>排序 / 三分区</th>
+          <th>多图标 &amp; 拦截处理</th>
+          <th>为什么选 / 不选</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Bartender 7</strong></td>
+          <td>支持但不稳</td>
+          <td>有但易重置</td>
+          <td>静默失败 / 双键冲突</td>
+          <td>臃肿、冷启动掉项、非官方补丁频退</td>
+        </tr>
+        <tr>
+          <td><strong>Ice</strong></td>
+          <td>main 已失效</td>
+          <td>27 无排序</td>
+          <td>无</td>
+          <td>GPL-3.0 + 大量 macOS ≤26 历史包袱</td>
+        </tr>
+        <tr>
+          <td><strong>Thaw 3</strong></td>
+          <td>支持</td>
+          <td>有</td>
+          <td>依赖闭源 <code>prk-bin</code></td>
+          <td>核心引擎闭源且禁止外部复用 1 年</td>
+        </tr>
+        <tr>
+          <td><strong>CapyBar / Bar27</strong></td>
+          <td>原生 27</td>
+          <td>无排序 / 无 Always</td>
+          <td>仅基础隐藏</td>
+          <td>架构干净但缺三分区与排序能力</td>
+        </tr>
+        <tr>
+          <td><strong>Nexus Menu Bar</strong></td>
+          <td><strong>原生 27.3</strong></td>
+          <td><strong>三分区 + 整数排序</strong></td>
+          <td><strong>Bundle 组同步 + 一键解拦</strong></td>
+          <td>纯 Swift 6 独立实现，1 键导入 Bartender 7</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

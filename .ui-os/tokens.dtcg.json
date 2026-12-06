@@ -1,0 +1,110 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "product": "Nexus Menu Bar",
+    "stylePack": "liquid-glass",
+    "route": "express-studio",
+    "appearances": [
+      "system",
+      "light",
+      "dark",
+      "high-contrast"
+    ]
+  },
+  "color": {
+    "brand": {
+      "primary": {
+        "$value": "#0891B2",
+        "$type": "color"
+      },
+      "primaryHover": {
+        "$value": "#06B6D4",
+        "$type": "color"
+      },
+      "accentSurface": {
+        "$value": "rgba(8, 145, 178, 0.14)",
+        "$type": "color"
+      }
+    },
+    "semantic": {
+      "live": {
+        "$value": "#22C55E",
+        "$type": "color"
+      },
+      "offline": {
+        "$value": "#94A3B8",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#F59E0B",
+        "$type": "color"
+      },
+      "danger": {
+        "$value": "#EF4444",
+        "$type": "color"
+      },
+      "glassRimLight": {
+        "$value": "rgba(255, 255, 255, 0.55)",
+        "$type": "color"
+      },
+      "glassRimDark": {
+        "$value": "rgba(255, 255, 255, 0.14)",
+        "$type": "color"
+      }
+    }
+  },
+  "radius": {
+    "panel": {
+      "$value": "14px",
+      "$type": "dimension"
+    },
+    "card": {
+      "$value": "10px",
+      "$type": "dimension"
+    },
+    "tile": {
+      "$value": "7px",
+      "$type": "dimension"
+    },
+    "pill": {
+      "$value": "999px",
+      "$type": "dimension"
+    }
+  },
+  "spacing": {
+    "xs": {
+      "$value": "4px",
+      "$type": "dimension"
+    },
+    "sm": {
+      "$value": "8px",
+      "$type": "dimension"
+    },
+    "md": {
+      "$value": "12px",
+      "$type": "dimension"
+    },
+    "lg": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "xl": {
+      "$value": "24px",
+      "$type": "dimension"
+    }
+  },
+  "motion": {
+    "springResponse": {
+      "$value": 0.24,
+      "$type": "number"
+    },
+    "springDamping": {
+      "$value": 0.86,
+      "$type": "number"
+    },
+    "reducedDurationMs": {
+      "$value": 120,
+      "$type": "number"
+    }
+  }
+}

@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.0.0.1)"
+        required: true
+        default: "v0.0.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos-arm64:
+    name: Build & Publish macOS arm64 Release
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag & version
+        id: meta
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build & assemble Nexus Menu Bar.app (${{ steps.meta.outputs.version }})
+        run: ./scripts/build-and-install.sh --no-install --version="${{ steps.meta.outputs.version }}" --build="${GITHUB_RUN_NUMBER}"
+
+      - name: Package .zip, .dmg, standalone MCP archive, and SHA256SUMS
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OUT="release-artifacts"
+          mkdir -p "${OUT}"
+
+          # 1. Zipped macOS app bundle (preserves symlinks & permissions)
+          ZIP_NAME="NexusMenuBar-${TAG}-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "dist/Nexus Menu Bar.app" "${OUT}/${ZIP_NAME}"
+
+          # 2. Drag-to-Applications DMG
+          DMG_STAGE="$(mktemp -d)"
+          cp -R "dist/Nexus Menu Bar.app" "${DMG_STAGE}/"
+          ln -s /Applications "${DMG_STAGE}/Applications"
+          DMG_NAME="NexusMenuBar-${TAG}-macos-arm64.dmg"
+          hdiutil create \
+            -volname "Nexus Menu Bar ${TAG}" \
+            -srcfolder "${DMG_STAGE}" \
+            -ov -format UDZO \
+            "${OUT}/${DMG_NAME}"
+          rm -rf "${DMG_STAGE}"
+
+          # 3. Standalone stdio MCP server archive
+          MCP_TAR="nexus-menubar-mcp-${TAG}-macos-arm64.tar.gz"
+          tar -czf "${OUT}/${MCP_TAR}" -C "dist/Nexus Menu Bar.app/Contents/Resources/bin" nexus-menubar-mcp
+
+          # 4. SHA-256 checksums
+          (cd "${OUT}" && shasum -a 256 *.zip *.dmg *.tar.gz > SHA256SUMS.txt)
+          cat "${OUT}/SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          NOTES_FILE="$(mktemp)"
+          cat > "${NOTES_FILE}" <<EOF
+          ## Nexus Menu Bar ${TAG}
+
+          Native Swift 6 macOS 27 (27.3+) menu bar manager with Tahoe Liquid Glass UI, Floating Nexus Bar, and bundled 13-tool stdio MCP server.
+
+          ### Highlights
+          - **3-Section Layout & Interactive Real Menu Bar Preview**: Drag-and-drop **Shown**, **Hidden**, and **Always Hidden** sections, real draggable spacers, and macOS icon spacing presets.
+          - **Floating Nexus Bar**: Click a hidden app to temporarily promote it to the top menu bar and open its native dropdown menu automatically (including macOS auto-hide menu bar wake & delay, plus a dedicated collapsible **Inactive Apps** section).
+          - **Dual Hiding Engine + iStat Menus 7 Per-Module Control**: Zero-FDA `MenuBarClientCore` Assessment Mode + optional Native Control Center mode + independent per-module toggling for `iStat Menus 7`.
+          - **Bilingual & System Appearance**: Live 简体中文 / English / System auto-follow and macOS Light / Dark auto-follow.
+          - **1-Click Bartender 7 Migration & 13-Tool MCP Server** (\`nexus-menubar-mcp\` v${VERSION}).
+
+          ### Installation
+          1. Download \`NexusMenuBar-${TAG}-macos-arm64.dmg\` (or \`.zip\`) and drag **Nexus Menu Bar.app** into \`/Applications\`.
+          2. For first launch of an ad-hoc signed build, run \`xattr -dr com.apple.quarantine "/Applications/Nexus Menu Bar.app"\` if macOS Gatekeeper prompts.
+          3. Grant **Accessibility** (and optionally **Full Disk Access** for Native Control Center mode).
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-artifacts/* --clobber
+            gh release edit "${TAG}" --title "Nexus Menu Bar ${TAG}" --notes-file "${NOTES_FILE}"
+          else
+            gh release create "${TAG}" release-artifacts/* \
+              --title "Nexus Menu Bar ${TAG}" \
+              --notes-file "${NOTES_FILE}" \
+              --prerelease
+          fi
+          rm -f "${NOTES_FILE}"

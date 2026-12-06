@@ -1,4 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0891b2"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">MM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E4668"/>
+      <stop offset="55%" stop-color="#0D2740"/>
+      <stop offset="100%" stop-color="#071829"/>
+    </linearGradient>
+    <linearGradient id="pill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A5F3FC" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="drawer" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0.72"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="96" y="96" width="832" height="832" rx="196" fill="url(#bg)" stroke="#67E8F9" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Upper translucent menu bar pill -->
+  <rect x="176" y="206" width="672" height="104" rx="52" fill="url(#pill)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="4"/>
+  <!-- Luminous cyan chevron divider -->
+  <path d="M598 232 L624 258 L598 284" fill="none" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <!-- Three luminous menu bar dots -->
+  <circle cx="678" cy="258" r="18" fill="#E0F9FF" filter="url(#glow)"/>
+  <circle cx="732" cy="258" r="18" fill="#E0F9FF" filter="url(#glow)"/>
+  <circle cx="786" cy="258" r="18" fill="#E0F9FF" filter="url(#glow)"/>
+  <!-- Frosted Floating Nexus Bar drawer -->
+  <rect x="292" y="366" width="440" height="440" rx="54" fill="url(#drawer)" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="4"/>
+  <!-- 2x2 symmetric frosted app tiles -->
+  <rect x="336" y="410" width="156" height="156" rx="34" fill="url(#tile)"/>
+  <rect x="532" y="410" width="156" height="156" rx="34" fill="url(#tile)"/>
+  <rect x="336" y="606" width="156" height="156" rx="34" fill="url(#tile)"/>
+  <rect x="532" y="606" width="156" height="156" rx="34" fill="url(#tile)"/>
 </svg>
